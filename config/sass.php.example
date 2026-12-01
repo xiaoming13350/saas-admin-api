@@ -1,0 +1,156 @@
+<?php
+
+return [
+    'domain'=>'https://szsaaspro.szsng.cn:40124',
+    'name'=>'深圳少年宫',
+    'CAPTCHA_DISABLE'=>false,
+    'place_show'=>false,
+    'assetType_disDelete'=>[1,2,3,4,5,6],
+    'placeType_disDelete'=>[1,2,3,4,5,6],
+    'departmentType_disDelete'=>[1,2,3],
+    'floor' => [
+        ['id' => 1, 'value' => '-2层'],
+        ['id' => 2, 'value' => '-1层'],
+        ['id' => 3, 'value' => '夹层'],
+        ['id' => 4, 'value' => '1层'],
+        ['id' => 5, 'value' => '2层'],
+        ['id' => 6, 'value' => '3层'],
+        ['id' => 7, 'value' => '4层'],
+        ['id' => 8, 'value' => '5层'],
+        ['id' => 9, 'value' => '6层'],
+        ['id' => 10, 'value' => '7层'],
+        ['id' => 11, 'value' => '8层'],
+        ['id' => 12, 'value' => '9层'],
+        ['id' => 13, 'value' => '10层'],
+    ],
+    'oaType' => [
+        ['id' => 1, 'value' => '加班'],
+        ['id' => 2, 'value' => '事假'],
+        ['id' => 3, 'value' => '调休'],
+        ['id' => 4, 'value' => '病假'],
+        ['id' => 5, 'value' => '婚假'],
+        ['id' => 6, 'value' => '产假'],
+        ['id' => 7, 'value' => '陪产假'],
+        ['id' => 8, 'value' => '丧假'],
+        ['id' => 9, 'value' => '产检假'],
+        ['id' => 10, 'value' => '年假'],
+        ['id' => 11, 'value' => '公出'],
+        ['id' => 12, 'value' => '出差']
+    ],
+    'transTool' => [
+        1 => '飞机',
+        2 => '火车',
+        3 => '汽车'
+    ],
+    'asset_status' => [
+        1 => '运行中',
+        2 => '闲置',
+        3 => '待审批',
+        4 => '待维修',
+        5 => '维修中',
+        6 => '无法修复',
+        7 => '报废',
+        8 => '需要外部协助',
+    ],
+    'asset_code' =>'SZSNG',
+    'code_url'=>'https://szsaaspro.szcp.com',
+    'repair_status' => [
+        1 => '待审批',
+        2 => '待维修',
+        3 => '维修中',
+        4 => '已修复',
+        5 => '未修复',
+        6 => '已拒绝',
+        7 => '已撤销',
+        8 => '需要外部协助',
+    ],
+    'broken_type' => [
+            1 => '硬件问题',
+            2 => '软件问题',
+            3 => '多媒体问题',
+            4 => '综合问题',
+            5 => '安全问题',
+            6 => '图文问题',
+            7 => '备品备件',
+            8 => '其它',
+        ],
+    'check_place' => [1,11,62,63,64],
+    'alarm_front_url' => 'https://szsaaspro.szsng.cn:40124/',
+    'wxConfig' => [
+        'WECHAT_APPID' => 'wx20a8fa6acca39222',
+        'WECHAT_SECRET' => '41dee1a28a9a1253fa6b23ae1feaccaa',
+        'TEMPLATE_ID_register' => 'ANnY4onHM0PDU70flypYwzIQfBSLHnyTgiuf8Lj48IQ',
+    ],
+    'send_api'=>[
+        'place_add'=>[
+            'url'=>'http://8.135.49.16:8880/adminApi/place',
+            'method'=>'post'
+        ],
+        'place_edit'=>[
+            'url'=>'http://8.135.49.16:8880/adminApi/place',
+            'method'=>'put'
+        ],
+        'place_delete'=>[
+            'url'=>'http://8.135.49.16:8880/adminApi/place/',
+            'method'=>'delete'
+        ],
+        'placeType_add'=>[
+            'url'=>'http://8.135.49.16:8880/adminApi/placeTypes',
+            'method'=>'post'
+        ],
+        'placeType_edit'=>[
+            'url'=>'http://8.135.49.16:8880/adminApi/placeTypes',
+            'method'=>'put'
+        ],
+        'placeType_delete'=>[
+            'url'=>'http://8.135.49.16:8880/adminApi/placeTypes/',
+            'method'=>'delete'
+        ],
+        'activity'=>[
+            'url'=>'http://8.135.49.16:8880/adminApi/activity/',
+            'method'=>'post'
+        ],
+        'information'=>[
+            'url'=>'http://8.135.49.16:8880/adminApi/news/',
+            'method'=>'patch'
+        ],
+        'teamReservation'=>[
+            'url'=>'http://8.135.49.16:8880/adminApi/groupAppointOrders/',
+            'method'=>'patch'
+        ],
+        'teamReservation_get'=>[
+            'url'=>'http://8.135.49.16:8880/adminApi/common/businessFlow',
+            'method'=>'get'
+        ],
+        'teamReservation_v2'=>[
+            'url'=>'http://8.135.49.16:8880/adminApi/groupAppoint/v2/orders/',
+            'method'=>'patch'
+        ]
+    ],
+
+
+    'MKS_SYNC'=>true,
+
+    'mks_appid'=>'910b93dba306cab',
+    'mks_appsecret'=>'TE7wN41HPpWqvDbobZceMiM0Ib7MTstw',
+    'mks_send_api'=>[
+        'user'=>'https://szgbp.gzmcs.cn:52136/ifweb/user',
+        'department'=>'https://szgbp.gzmcs.cn:52136/ifweb/dept',
+        'agency'=>'https://szgbp.gzmcs.cn:52136/ifweb/agency',
+        'room'=>'https://szgbp.gzmcs.cn:52136/ifweb/room',
+        'menu'=>'https://szgbp.gzmcs.cn:52136/ifweb/umenu'
+    ],
+    'thirdAuthDepart'=>2,
+
+    'Attendance_status'=>true,
+    'Attendance_access_token'=>'A7529D8D79AB09EB2585643288742CBB',
+    'Attendance_area_id'=>1,
+    'Attendance_api'=>[
+        'record'=>'https://10.254.10.5:8098/api/transaction/listAttTransaction',
+        'user_add'=>'https://10.254.10.5:8098/api/person/add',
+        'user_del'=>'https://10.254.10.5:8098/api/person/delete',
+        'area_set'=>'https://10.254.10.5:8098/api/attAreaPerson/set',
+        'area_delete'=>'https://10.254.10.5:8098/api/attAreaPerson/delete',
+    ],
+    'flow_base_url' => 'http://47.96.83.204:13015/SystemOperation',
+];

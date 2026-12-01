@@ -1,0 +1,55 @@
+# Dependencies
+/node_modules/
+/vendor/
+
+# Build artifacts
+/public/build/
+/public/hot/
+/public/storage/
+
+
+# 新增：忽略 public 下的运行时/用户生成目录
+/public/documents/
+/public/uploads/
+/public/qr/
+/public/code/
+/public/vendor/
+/public/*.txt
+
+
+# Env files
+.env
+.env.backup
+.env.production
+
+# Logs
+/storage/logs/
+/storage/*.log
+*.log
+
+# Laravel
+/app/console
+/storage/*.key
+.phpunit.result.cache
+
+# Local dev config
+/Homestead.json
+/Homestead.yaml
+/auth.json
+
+# IDE
+/.fleet
+/.idea
+/.vscode
+
+# Config (local only)
+/config/sass.php
+
+# Others
+npm-debug.log
+yarn-error.log
+.DS_Store
+Thumbs.db
+
+
+/doc/
