@@ -7,17 +7,19 @@
 /public/hot/
 /public/storage/
 
-
-# 新增：忽略 public 下的运行时/用户生成目录
-/public/documents/
-/public/uploads/
-/public/qr/
-/public/code/
+# Runtime uploads: keep empty directory skeleton, ignore contents
+/public/uploads/*
+!/public/uploads/.gitkeep
+/public/documents/*
+!/public/documents/.gitkeep
+/public/qr/*
+!/public/qr/.gitkeep
+/public/code/*
+!/public/code/.gitkeep
 /public/vendor/
 /public/*.txt
 
-
-# Env files
+# Env files: keep .env.example tracked as template
 .env
 .env.backup
 .env.production
@@ -27,10 +29,13 @@
 /storage/*.log
 *.log
 
-# Laravel
-/app/console
+# Laravel generated
 /storage/*.key
-.phpunit.result.cache
+/phpunit.result.cache
+/.phpunit.result.cache
+/bootstrap/cache/*.php
+!/bootstrap/cache/.gitignore
+/app/console
 
 # Local dev config
 /Homestead.json
@@ -42,14 +47,19 @@
 /.idea
 /.vscode
 
-# Config (local only)
+# Local-only config (templates stay tracked)
 /config/sass.php
+/config/*.bak
+/public/info.php
 
 # Others
 npm-debug.log
 yarn-error.log
 .DS_Store
 Thumbs.db
-
-
 /doc/
+/.workbuddy/
+
+# Local web server rewrite files (belongs to server vhost, not repo)
+/.htaccess
+/nginx.htaccess
