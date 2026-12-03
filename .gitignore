@@ -35,7 +35,6 @@
 /.phpunit.result.cache
 /bootstrap/cache/*.php
 !/bootstrap/cache/.gitignore
-/app/console
 
 # Local dev config
 /Homestead.json
