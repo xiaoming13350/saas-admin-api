@@ -1,9 +1,9 @@
 # 放到各服务仓库：.github/workflows/release.yml
-# 作用：打 tag(v*) → 构建镜像 → 推阿里云 ACR → 回调中台登记版本
+# 作用：打 tag(v*) → 构建镜像 → 推阿里云 ACR → 回调中台登记版本（含 tag 备注入库）
 #
 # 每个服务仓库需要配置的 secrets（Settings → Secrets and variables → Actions）：
 #   ACR_REGISTRY   阿里云镜像仓库地址，如 registry.cn-hangzhou.aliyuncs.com
-#   ACR_NAMESPACE  阿里云镜像命名空间，如 cy_docker123
+#   ACR_NAMESPACE  阿里云镜像命名空间，如 smart_venue_dev
 #   ACR_IMAGE      镜像名，如 venue / saas-admin-api / crane-cloud（按仓库改）
 #   ACR_USERNAME   阿里云 ACR 登录用户名
 #   ACR_PASSWORD   阿里云 ACR 登录密码
@@ -26,6 +26,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0    # 拉全历史+tag，才能取到附注 tag 的备注
 
       - name: Set up QEMU
         uses: docker/setup-qemu-action@v3
@@ -53,7 +55,15 @@ jobs:
         env:
           IMAGE: ${{ secrets.ACR_REGISTRY }}/${{ secrets.ACR_NAMESPACE }}/${{ secrets.ACR_IMAGE }}:${{ github.ref_name }}
         run: |
+          TAG_MSG=$(git tag -l --format='%(contents)' "${{ github.ref_name }}")
+          BODY=$(jq -n \
+            --argjson serviceId "${{ secrets.SERVICE_ID }}" \
+            --arg version "${{ github.ref_name }}" \
+            --arg image "$IMAGE" \
+            --arg commit "${{ github.sha }}" \
+            --arg changelog "$TAG_MSG" \
+            '{serviceId: $serviceId, version: $version, image: $image, commitSha: $commit, source: "ci", changelog: $changelog}')
           curl -fsS -X POST "${{ secrets.DEPLOY_URL }}/ops/release" \
             -H "x-token: ${{ secrets.DEPLOY_TOKEN }}" \
             -H "Content-Type: application/json" \
-            -d "{\"serviceId\":${{ secrets.SERVICE_ID }},\"version\":\"${{ github.ref_name }}\",\"image\":\"$IMAGE\",\"commitSha\":\"${{ github.sha }}\",\"source\":\"ci\"}"
+            -d "$BODY"
