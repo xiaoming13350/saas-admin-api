@@ -78,7 +78,7 @@ class ApproveController extends Controller
         if (!$type) {
             return jsonErrorReturn('fail', '流程类型不能为空！');
         }else{
-            if($type == 19 || $type == 21 ){
+            if(in_array($type,[19,21,27]) ){
                 $term = 2;
             }
         }
@@ -212,7 +212,7 @@ class ApproveController extends Controller
         if (!$type) {
             return jsonErrorReturn('fail', '流程类型不能为空！');
         }else{
-            if($type == 19 || $type == 21 ){
+            if(in_array($type,[19,21,27])){
                 $term = 2;
             }
         }

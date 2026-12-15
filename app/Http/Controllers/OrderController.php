@@ -8,6 +8,7 @@ use App\Models\Asset;
 use App\Models\AssetRepair;
 use App\Models\TeamReservation;
 use App\Services\ActivityService;
+use App\Services\DailyService;
 use App\Services\InfoService;
 use App\Services\RepairService;
 use App\Services\ReservationService;
@@ -27,6 +28,7 @@ class OrderController extends Controller
 
     protected $oaService;
     protected $activityService;
+    protected $dailyService;
     protected $infoService;
 
     protected $workOrderService;
@@ -36,10 +38,11 @@ class OrderController extends Controller
     protected $teamService;
 
 
-    public function __construct(OaService $oaService, ActivityService $activityService, InfoService $infoService, WorkOrderService $workOrderService, RepairService $repairService, ReservationService $reservationService, PlaceCheckService $placeCheckService, TeamService $teamService)
+    public function __construct(OaService $oaService, ActivityService $activityService, DailyService $dailyService, InfoService $infoService, WorkOrderService $workOrderService, RepairService $repairService, ReservationService $reservationService, PlaceCheckService $placeCheckService, TeamService $teamService)
     {
         $this->oaService = $oaService;
         $this->activityService = $activityService;
+        $this->dailyService = $dailyService;
         $this->infoService = $infoService;
         $this->workOrderService = $workOrderService;
         $this->repairService = $repairService;
@@ -163,6 +166,9 @@ class OrderController extends Controller
             } elseif ($order->table_name == 'activity') {
                 $service = $this->activityService;
 
+            } elseif ($order->table_name == 'daily') {
+                $service = $this->dailyService;
+
             } elseif ($order->table_name == 'information') {
                 $service = $this->infoService;
 
@@ -199,7 +205,7 @@ class OrderController extends Controller
 
                 $this->workOrderService->createComplete($completeOrder);
 
-                if($order->table_name == 'oas' || $order->table_name == 'activity' || $order->table_name == 'team_reservation' ){
+                if(in_array($order->table_name, ['oas', 'activity', 'team_reservation','daily'])){
                     if(!$nextApprover){
                         $info = [
                             'id' => $order->id,

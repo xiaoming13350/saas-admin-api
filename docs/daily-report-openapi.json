@@ -1,0 +1,421 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "运营日报 API",
+    "description": "运营日报（报表）相关接口，包含待审批ID、数据汇总、报表列表、报表详情、新增、编辑。\n\n**统一响应格式**：成功 `{\"code\":0,\"msg\":\"success\",\"data\":...}`；失败 `{\"code\":220201,\"msg\":\"操作失败\"}`。\n\n**认证**：除登录接口外，全部接口需在请求头携带 `Authorization: Bearer {token}`（JWT，有效期 24 小时）。",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "http://saas.com/api/v1",
+      "description": "开发环境"
+    },
+    {
+      "url": "http://47.96.83.204/api/v1",
+      "description": "生产环境（宝塔）"
+    }
+  ],
+  "tags": [
+    {
+      "name": "运营日报",
+      "description": "运营日报的查询、新增、编辑接口"
+    }
+  ],
+  "paths": {
+    "/daily/pendingId": {
+      "get": {
+        "tags": ["运营日报"],
+        "summary": "待审批报表ID",
+        "description": "获取当前登录用户待审批的日报ID列表。",
+        "operationId": "dailyPendingId",
+        "security": [{"BearerAuth": []}],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {"$ref": "#/components/schemas/ApiResponse"},
+                    {"type": "object", "properties": {"data": {"type": "array", "items": {"type": "integer"}, "description": "待审批的日报ID数组"}}}
+                  ]
+                },
+                "example": {"code": 0, "msg": "success", "data": [12, 15, 18]}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/daily/report": {
+      "get": {
+        "tags": ["运营日报"],
+        "summary": "运营报表数据",
+        "description": "按日期获取整馆客流与设备完好情况汇总，用于生成日报。",
+        "operationId": "dailyReport",
+        "security": [{"BearerAuth": []}],
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "required": true,
+            "description": "报表日期，格式 Y-m-d，如 2026-12-10",
+            "schema": {"type": "string", "format": "date", "example": "2026-12-10"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {"$ref": "#/components/schemas/ApiResponse"},
+                    {"type": "object", "properties": {"data": {"$ref": "#/components/schemas/ReportData"}}}
+                  ]
+                },
+                "example": {
+                  "code": 0,
+                  "msg": "success",
+                  "data": {
+                    "todayCount": 3521,
+                    "deviceList": [
+                      {"id": 3, "place": "一楼展厅", "all": 120, "repair": 5, "intact_rate": "95.83%"}
+                    ],
+                    "device": {"all": 120, "intact_rate": "95.83%", "broken_rate": "4.17%", "normal": 115, "repair": 5}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/daily/dailyList": {
+      "get": {
+        "tags": ["运营日报"],
+        "summary": "我发起的审批列表",
+        "description": "分页获取当前用户发起的日报列表，可按月份筛选。",
+        "operationId": "dailyList",
+        "security": [{"BearerAuth": []}],
+        "parameters": [
+          {"name": "page", "in": "query", "required": false, "description": "页码", "schema": {"type": "integer", "example": 1}},
+          {"name": "limit", "in": "query", "required": false, "description": "每页条数", "schema": {"type": "integer", "example": 10}},
+          {"name": "month", "in": "query", "required": false, "description": "筛选月份，格式 Y-m，如 2026-12", "schema": {"type": "string", "example": "2026-12"}}
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {"$ref": "#/components/schemas/ApiResponse"},
+                    {"type": "object", "properties": {"data": {"$ref": "#/components/schemas/ListData"}}}
+                  ]
+                },
+                "example": {
+                  "code": 0,
+                  "msg": "success",
+                  "data": {
+                    "total": 26,
+                    "list": [
+                      {"id": 12, "report_date": "2026-12-10", "step": 1, "status": 1, "status_text": "审批中", "updated_at": "2026-12-10 15:30:00"}
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/daily/dailyData": {
+      "get": {
+        "tags": ["运营日报"],
+        "summary": "日报数据汇总",
+        "description": "按日期区间获取日报统计数据（客流、设备、检查率等）的汇总与趋势。",
+        "operationId": "dailyData",
+        "security": [{"BearerAuth": []}],
+        "parameters": [
+          {"name": "start_date", "in": "query", "required": false, "description": "开始日期，格式 Y-m-d", "schema": {"type": "string", "format": "date", "example": "2026-12-01"}},
+          {"name": "end_date", "in": "query", "required": false, "description": "结束日期，格式 Y-m-d，不能小于开始日期", "schema": {"type": "string", "format": "date", "example": "2026-12-10"}}
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {"$ref": "#/components/schemas/ApiResponse"},
+                    {"type": "object", "properties": {"data": {"type": "object", "description": "汇总统计与趋势数据，字段参见日报数据模型"}}}
+                  ]
+                },
+                "example": {"code": 0, "msg": "success", "data": {"dailyCount": 10, "flowData": [], "total": {}}}
+              }
+            }
+          },
+          "400": {
+            "description": "开始时间大于结束时间",
+            "content": {
+              "application/json": {
+                "example": {"code": 220201, "msg": "开始时间不能大于结束时间！"}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/daily/info": {
+      "get": {
+        "tags": ["运营日报"],
+        "summary": "报表审批详情",
+        "description": "根据日报ID获取单条日报的完整内容。",
+        "operationId": "dailyInfo",
+        "security": [{"BearerAuth": []}],
+        "parameters": [
+          {"name": "id", "in": "query", "required": true, "description": "报表单ID", "schema": {"type": "integer", "example": 12}}
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {"$ref": "#/components/schemas/ApiResponse"},
+                    {"type": "object", "properties": {"data": {"$ref": "#/components/schemas/DailyDetail"}}}
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数缺失",
+            "content": {"application/json": {"example": {"code": 220201, "msg": "报表单id不能为空！"}}}
+          }
+        }
+      }
+    },
+    "/daily/create": {
+      "post": {
+        "tags": ["运营日报"],
+        "summary": "新增运营日报",
+        "description": "提交一份新的运营日报，系统按审批流程类型 27 自动生成审批工单。",
+        "operationId": "dailyCreate",
+        "security": [{"BearerAuth": []}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/DailyCreateRequest"},
+              "example": {
+                "report_date": "2026-12-10",
+                "weather": "晴",
+                "tkdwc_worker": "张三",
+                "devices": 120,
+                "device_broken": 5,
+                "device_intact": 115,
+                "safety": "无异常",
+                "hygiene": "良好",
+                "flows": 3521,
+                "flow_am": 1500,
+                "flow_pm": 2021
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {"$ref": "#/components/schemas/ApiResponse"},
+                    {"type": "object", "properties": {"data": {"type": "object", "properties": {"id": {"type": "integer", "description": "日报ID"}, "work_id": {"type": "integer", "description": "工单ID"}}}}}
+                  ]
+                },
+                "example": {"code": 0, "msg": "提交成功", "data": {"id": 12, "work_id": 88}}
+              }
+            }
+          },
+          "400": {
+            "description": "参数缺失或未配置审批流程",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "noDate": {"value": {"code": 220201, "msg": "报表单日期不能为空！"}},
+                  "noApprover": {"value": {"code": 220201, "msg": "暂无对应审批流程，请等待管理员设置后重新提交！"}}
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/daily/update": {
+      "post": {
+        "tags": ["运营日报"],
+        "summary": "编辑并提交审核",
+        "description": "根据ID编辑日报内容并提交审核（接口内部调用审批逻辑）。",
+        "operationId": "dailyUpdate",
+        "security": [{"BearerAuth": []}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {"allOf": [{"type": "object", "required": ["id"], "properties": {"id": {"type": "integer", "description": "报表单ID"}}}, {"$ref": "#/components/schemas/DailyCreateRequest"}]},
+              "example": {
+                "id": 12,
+                "report_date": "2026-12-10",
+                "weather": "多云",
+                "safety": "无异常"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "example": {"code": 0, "msg": "审核成功！", "data": ""}
+              }
+            }
+          },
+          "400": {
+            "description": "参数错误或报表不存在",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "noId": {"value": {"code": 220201, "msg": "报表单id不能为空！"}},
+                  "notFound": {"value": {"code": 220201, "msg": "报表单不存在！"}}
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "BearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "登录接口返回的 token"
+      }
+    },
+    "schemas": {
+      "ApiResponse": {
+        "type": "object",
+        "properties": {
+          "code": {"type": "integer", "description": "业务状态码：0=成功，220201=操作失败，210101=未登录", "example": 0},
+          "msg": {"type": "string", "description": "提示信息", "example": "success"},
+          "data": {"description": "业务数据"}
+        }
+      },
+      "DeviceItem": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "integer", "description": "场地ID"},
+          "place": {"type": "string", "description": "场地名称"},
+          "all": {"type": "integer", "description": "设备总数"},
+          "repair": {"type": "integer", "description": "报修数量"},
+          "intact_rate": {"type": "string", "description": "完好率，如 95.83%"}
+        }
+      },
+      "ReportData": {
+        "type": "object",
+        "properties": {
+          "todayCount": {"type": "integer", "description": "当日整馆客流总数"},
+          "deviceList": {"type": "array", "items": {"$ref": "#/components/schemas/DeviceItem"}, "description": "各场地设备明细"},
+          "device": {
+            "type": "object",
+            "description": "设备汇总",
+            "properties": {
+              "all": {"type": "integer", "description": "设备总数"},
+              "normal": {"type": "integer", "description": "正常数量"},
+              "repair": {"type": "integer", "description": "报修数量"},
+              "intact_rate": {"type": "string", "description": "完好率"},
+              "broken_rate": {"type": "string", "description": "故障率"}
+            }
+          }
+        }
+      },
+      "ListData": {
+        "type": "object",
+        "properties": {
+          "total": {"type": "integer", "description": "总条数"},
+          "list": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {"type": "integer", "description": "日报ID"},
+                "report_date": {"type": "string", "format": "date", "description": "报表日期"},
+                "step": {"type": "integer", "description": "审批步骤"},
+                "status": {"type": "integer", "description": "状态：1=审批中 2=通过"},
+                "status_text": {"type": "string", "description": "状态文本"},
+                "updated_at": {"type": "string", "description": "更新时间"}
+              }
+            }
+          }
+        }
+      },
+      "DailyCreateRequest": {
+        "type": "object",
+        "required": ["report_date"],
+        "properties": {
+          "report_date": {"type": "string", "format": "date", "description": "【必填】报表日期 Y-m-d"},
+          "weather": {"type": "string", "description": "天气"},
+          "tkdwc_worker": {"type": "string", "description": "科普退缩/天空之城 在岗人员"},
+          "czjyz_worker": {"type": "string", "description": "成长家园/成长驿站 在岗人员"},
+          "mlxjy_worker": {"type": "string", "description": "魅力校园/劳动教育 在岗人员"},
+          "yjdsj_worker": {"type": "string", "description": "虚拟讲解/一生大事记 在岗人员"},
+          "cxmgc_worker": {"type": "string", "description": "创想梦工场 在岗人员"},
+          "qmyy_worker": {"type": "string", "description": "球幕影院 在岗人员"},
+          "fourdyy_worker": {"type": "string", "description": "4D影院 在岗人员"},
+          "devices": {"type": "integer", "description": "设备总数"},
+          "device_broken": {"type": "integer", "description": "故障设备数"},
+          "device_intact": {"type": "integer", "description": "完好设备数"},
+          "safety": {"type": "string", "description": "安全检查情况"},
+          "hygiene": {"type": "string", "description": "卫生检查情况"},
+          "place_desc": {"type": "string", "description": "场地情况描述"},
+          "edu_activity": {"type": "string", "description": "教育活动情况"},
+          "services": {"type": "string", "description": "服务保障情况"},
+          "promotions": {"type": "string", "description": "宣传推广情况"},
+          "training": {"type": "string", "description": "培训情况"},
+          "flows": {"type": "integer", "description": "客流总数"},
+          "flow_am": {"type": "integer", "description": "上午客流"},
+          "flow_pm": {"type": "integer", "description": "下午客流"},
+          "flow_all_place": {"type": "integer", "description": "全馆客流"},
+          "flow_am_cinema": {"type": "integer", "description": "上午影院客流"},
+          "custom_all": {"type": "integer", "description": "客户总数"},
+          "check_all": {"type": "integer", "description": "安检总人数"},
+          "check_all_in": {"type": "integer", "description": "安检入馆人数"}
+        }
+      },
+      "DailyDetail": {
+        "allOf": [
+          {"$ref": "#/components/schemas/DailyCreateRequest"},
+          {
+            "type": "object",
+            "properties": {
+              "id": {"type": "integer", "description": "日报ID"},
+              "applicant": {"type": "integer", "description": "申请人ID"},
+              "status": {"type": "integer", "description": "状态"},
+              "step": {"type": "integer", "description": "审批步骤"},
+              "approver": {"type": "string", "description": "审批人"},
+              "created_at": {"type": "string", "description": "创建时间"},
+              "updated_at": {"type": "string", "description": "更新时间"}
+            }
+          }
+        ]
+      }
+    }
+  }
+}

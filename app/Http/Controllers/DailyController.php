@@ -1,0 +1,426 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Daily;
+use App\Models\OriginFlow;
+use App\Models\Place;
+use App\Models\WorkOrder;
+use App\Services\WorkOrderService;
+use Carbon\Carbon;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use App\Services\DailyService;
+
+class DailyController extends Controller
+{
+    protected $dailyService;
+
+    protected $workOrderService;
+
+
+    public function __construct(DailyService $dailyService, WorkOrderService $workOrderService)
+    {
+        $this->dailyService = $dailyService;
+        $this->workOrderService = $workOrderService;
+    }
+
+    /**
+     * Notes:待审批报表id接口
+     * User: LJX
+     * Date: 2024/5/29
+     * Time: 10:34
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function pendingId()
+    {
+        $user = auth('api')->user();
+        $data = $this->dailyService->pending($user->id);
+        return jsonSuccessReturn($data);
+    }
+
+    /**
+     * Notes: 我发起的审批列表接口
+     * User: LJX
+     * Date: 2023/6/29
+     * Time: 14:41
+     * @param Request $request
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function index(Request $request)
+    {
+        $param = [
+            'page' => $request->input('page', ''),
+            'limit' => $request->input('limit', ''),
+            'month' => $request->input('month', '')
+        ];
+        $data = $this->dailyService->getList($param);
+        return jsonSuccessReturn($data);
+    }
+
+    /**
+     * Notes: 数据汇总接口
+     * User: LJX
+     * Date: 2023/6/29
+     * Time: 14:41
+     * @param Request $request
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function dailyData(Request $request)
+    {
+        $start = $request->input('start_date', '');
+        $end = $request->input('end_date', '');
+        if ($start && $end) {
+            // 可增加格式校验（可选）
+            if ($start > $end) {
+                return jsonErrorReturn('fail', '开始时间不能大于结束时间！');
+            }
+
+        }
+
+        $data = $this->dailyService->getData($start, $end);
+        return jsonSuccessReturn($data);
+    }
+    /**
+     * Notes:报表审批详情
+     * User: LJX
+     * Date: 2024/7/25
+     * Time: 19:48
+     * @param Request $request
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function info(Request $request)
+    {
+        $id = $request->input('id');
+        if (!$id) {
+            return jsonErrorReturn('fail', '报表单id不能为空！');
+        }
+        $data = $this->dailyService->info($id);
+        return jsonSuccessReturn($data);
+    }
+
+    /**
+     * Notes: 新增接口
+     * User: LJX
+     * Date: 2023/6/29
+     * Time: 14:41
+     * @param Request $request
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function create(Request $request)
+    {
+        $user = auth('api')->user();
+        $report_date = $request->input('report_date');
+        if (!$report_date) {
+            return jsonErrorReturn('fail', '报表单日期不能为空！');
+        }
+        $info = [
+            'report_date' => $report_date,
+            'weather' => $request->input('weather'),
+            'tkdwc_worker' => $request->input('tkdwc_worker'),
+            'czjyz_worker' => $request->input('czjyz_worker'),
+            'mlxjy_worker' => $request->input('mlxjy_worker'),
+            'yjdsj_worker' => $request->input('yjdsj_worker'),
+            'cxmgc_worker' => $request->input('cxmgc_worker'),
+            'qmyy_worker' => $request->input('qmyy_worker'),
+            'fourdyy_worker' => $request->input('fourdyy_worker'),
+            'devices' => $request->input('devices'),
+            'device_broken' => $request->input('device_broken'),
+            'device_intact' => $request->input('device_intact'),
+            'safety' => $request->input('safety'),
+            'hygiene' => $request->input('hygiene'),
+            'place_desc' => $request->input('place_desc'),
+            'edu_activity' => $request->input('edu_activity'),
+            'services' => $request->input('services'),
+            'promotions' => $request->input('promotions'),
+            'training' => $request->input('training'),
+            'flows' => $request->input('flows'),
+            'flow_am' => $request->input('flow_am'),
+            'flow_pm' => $request->input('flow_pm'),
+            'flow_all_place' => $request->input('flow_all_place'),
+            'flow_am_cinema' => $request->input('flow_am_cinema'),
+            'custom_all' => $request->input('custom_all'),
+            'check_all' => $request->input('check_all'),
+            'check_all_in' => $request->input('check_all_in'),
+            'applicant' => $user->id,
+            'status' => 1,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ];
+
+        //获取审批人
+        $approval = $this->dailyService->getApprover($user->id, 27);
+        if (!$approval) {
+            return jsonErrorReturn('fail', '暂无对应审批流程，请等待管理员设置后重新提交！');
+        }
+        try {
+            DB::beginTransaction();
+            $info['approver'] = $approval['user_group'];
+            $info['copy_for'] = $approval['copyFor'];
+            $info['step'] = 1;
+            $daily = $this->dailyService->create($info);
+            if ($daily) {
+                $isApprove = 2;
+                if($approval['way']==1){
+                    $isApprove = 1;
+                    $appovers = explode(',',$approval['user_group'])[0];
+                }else{
+                    $completeOrder = [
+                        'user_id' => 0,
+                        'applicant' =>$user->id,
+                        'real_id' => $daily->id,
+                        'table_name' => 'activity',
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                        'step' => 1,
+                        'status' => 2,
+                    ];
+                    $this->workOrderService->createComplete($completeOrder);
+                }
+
+                //生成工单
+                $order = [
+                    'user_id' => implode(',',explode('-',$appovers)),
+                    'applicant' => $user->id,
+                    'real_id' => $daily->id,
+                    'table_name' => 'activity',
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                    'status' => $isApprove==2?2:1,
+                    'step' => 1,
+                ];
+                $bool = $this->workOrderService->createOrUpdate($order);
+                if ($bool) {
+                    DB::commit();
+                    return jsonSuccessReturn(['id' => $daily->id, 'work_id' => $bool->id], '提交成功');
+                } else {
+                    DB::rollback();
+                    return jsonErrorReturn('fail', '工单生成失败，提交失败！');
+                }
+            } else {
+                DB::rollback();
+                return jsonErrorReturn('fail', '创建失败！');
+            }
+        } catch (\Exception $e) {
+            DB::rollback();
+            return jsonErrorReturn('fail', $e->getMessage());
+        }
+    }
+
+
+
+
+
+    /**
+     * Notes: 审核接口
+     * User: LJX
+     * Date: 2023/6/29
+     * Time: 14:41
+     * @param Request $request
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function update(Request $request)
+    {
+        $id = $request->input('id');
+        if (!$id) {
+            return jsonErrorReturn('fail', '报表单id不能为空！');
+        }
+        $daily = Daily::find($id);
+        if (!$daily) {
+            return jsonErrorReturn('fail', '报表单不存在！');
+        }
+        $info = [
+            'weather' => $request->input('weather'),
+            'tkdwc_worker' => $request->input('tkdwc_worker'),
+            'czjyz_worker' => $request->input('czjyz_worker'),
+            'mlxjy_worker' => $request->input('mlxjy_worker'),
+            'yjdsj_worker' => $request->input('yjdsj_worker'),
+            'cxmgc_worker' => $request->input('cxmgc_worker'),
+            'qmyy_worker' => $request->input('qmyy_worker'),
+            'fourdyy_worker' => $request->input('fourdyy_worker'),
+            'devices' => $request->input('devices'),
+            'device_broken' => $request->input('device_broken'),
+            'device_intact' => $request->input('device_intact'),
+            'safety' => $request->input('safety'),
+            'hygiene' => $request->input('hygiene'),
+            'place_desc' => $request->input('place_desc'),
+            'edu_activity' => $request->input('edu_activity'),
+            'services' => $request->input('services'),
+            'promotions' => $request->input('promotions'),
+            'training' => $request->input('training'),
+            'flows' => $request->input('flows'),
+            'flow_am' => $request->input('flow_am'),
+            'flow_pm' => $request->input('flow_pm'),
+            'flow_all_place' => $request->input('flow_all_place'),
+            'flow_am_cinema' => $request->input('flow_am_cinema'),
+            'custom_all' => $request->input('custom_all'),
+            'check_all' => $request->input('check_all'),
+            'check_all_in' => $request->input('check_all_in'),
+            'updated_at' => now(),
+        ];
+
+        try {
+            DB::beginTransaction();
+            $daily = Daily::where('id', $id)->update($info);
+            if ($daily) {
+                $this->approve($id);
+                return jsonSuccessReturn('审核成功！');
+
+            } else {
+                DB::rollback();
+                return jsonErrorReturn('fail', '创建失败！');
+            }
+        } catch (\Exception $e) {
+            DB::rollback();
+            return jsonErrorReturn('fail', $e->getMessage());
+        }
+    }
+
+    /**
+     * Notes:报表审批
+     * User: LJX
+     * Date: 2023/9/27
+     * Time: 14:02
+     * @param Request $request
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function approve($id)
+    {
+        $daily = Daily::where(['id' => $id,'status'=>1])->first();
+        if (!$daily) {
+            return jsonErrorReturn('fail', '该报表审批单不存在！');
+        }
+        $status = 2;
+        $admin = auth('api')->user();
+        if (!$admin) {
+            return jsonErrorReturn('authExistError');
+        }
+        $order = WorkOrder::where(['real_id'=>$daily->id,'table_name'=>'daily','status'=>1])->first();
+        $currentId = explode(',',$order->user_id);
+        if(!in_array($admin->id,$currentId)){
+            return jsonErrorReturn('fail', '您不是当前审批人无法审批！');
+        }
+        try {
+            DB::beginTransaction();
+            $data = $this->dailyService->approve($daily->id, $status, '');
+            $bool = $data['bool'];
+            $nextApprover = $data['nextApprover'];
+            $nextStep = $data['nextStep'];
+
+            if ($bool) {
+                //修改工单表状态
+                $completeOrder = [
+                    'user_id' => $admin->id,
+                    'applicant' => $daily->user_id,
+                    'real_id' => $daily->id,
+                    'table_name' => $order->table_name,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                    'step' => $order->step,
+                    'status' => $status,
+                ];
+                $this->workOrderService->createComplete($completeOrder);
+                if (!$nextApprover) {
+                    $info = [
+                        'id' => $order->id,
+                        'status' => 2,
+                        'updated_at' => now(),
+                    ];
+                } else {
+                    $info = [
+                        'id' => $order->id,
+                        'user_id' => implode(',',explode('-',$nextApprover)),
+                        'step' => $nextStep,
+                        'updated_at' => now(),
+                    ];
+                }
+
+                $bool2 = $this->workOrderService->createOrUpdate($info);
+
+                if (!$bool2) {
+                    DB::rollback();
+                    return jsonErrorReturn('fail', '审批失败！');
+                }
+            }
+
+            DB::rollback();
+            return jsonErrorReturn('fail', '审批失败！');
+        } catch (\Exception $e) {
+            DB::rollback();
+            return jsonErrorReturn('fail', $e->getMessage());
+        }
+    }
+
+
+    /**
+     * Notes:运营报表数据接口
+     * User: LJX
+     * Date: 2026/12/9
+     * Time: 16:44
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function report(Request $request)
+    {
+        //1.整馆客流
+        $placeId = 999;
+        $date = Carbon::createFromFormat('Y-m-d', $request->input('date'));
+        $totalInfo = OriginFlow::where('place_id', $placeId)
+            ->where('reportBeginTime', '>=', $date->copy()->startOfDay()->toDateTimeString())
+            ->orderBy('reportBeginTime', 'desc')
+            ->first();
+        if ($totalInfo) {
+            $todayCount = $totalInfo['totalInCount'];
+        } else {
+            $todayCount = 0;
+        }
+
+        //2.设备情况
+        $places = Place::where(['status' => 1, 'type' => 1])
+            ->whereIn('id',config('sass.kzb_place'))
+            ->withCount([
+                'assets as normal_count' => function ($query) {
+                    $query->where('status', 1);
+                },
+                'assets as repair_count' => function ($query) {
+                    $query->where('status', '!=', 1);
+                }
+            ])
+            ->get();
+
+        $device = [];
+        $totalNormal = 0;
+        $totalRepair = 0;
+
+
+        foreach ($places as $place) {
+            $normal = $place->normal_count;
+            $repair = $place->repair_count;
+
+            $device[] = [
+                'id'     => $place->id,
+                'place'  => $place->name,
+                'all' => $normal + $repair,
+                'repair' => $repair,
+                'intact_rate' => round($normal / ($normal + $repair) * 100, 2) . '%',
+            ];
+
+            $totalNormal += $normal;
+            $totalRepair += $repair;
+        }
+
+        $deviceDesc = [
+            'all'     => $totalNormal + $totalRepair,
+            'intact_rate' => round($totalNormal / ($totalNormal + $totalRepair) * 100, 2) . '%',
+            'broken_rate' => round($totalRepair / ($totalNormal + $totalRepair) * 100, 2) . '%',
+            'normal' => $totalNormal,
+            'repair' => $totalRepair,
+        ];
+        $data = [
+            'todayCount' => $todayCount,
+            'deviceList' => $device,
+            'device' => $deviceDesc,
+        ];
+        return jsonSuccessReturn($data);
+    }
+
+}

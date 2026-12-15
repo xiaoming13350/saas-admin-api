@@ -50,6 +50,7 @@ use App\Http\Controllers\Co2Controller;
 use App\Http\Controllers\NoticeController;
 use App\Http\Controllers\FeedbackController;
 use App\Http\Controllers\LogsController;
+use App\Http\Controllers\DailyController;
 
 
 /*
@@ -463,6 +464,17 @@ Route::middleware([CheckAdmin::class, CheckMenuPermission::class,SetMenuId::clas
 
     //系统日志
     Route::get('logs/list', [LogsController::class, 'index']);
+
+    //运营日报
+    Route::get('daily/pendingId', [DailyController::class, 'pendingId']);
+    Route::get('daily/report', [DailyController::class, 'report']);
+    Route::get('daily/dailyList', [DailyController::class, 'index']);
+    Route::get('daily/dailyData', [DailyController::class, 'dailyData']);
+    Route::get('daily/info', [DailyController::class, 'info']);
+
+    Route::post('daily/create', [DailyController::class, 'create']);
+    Route::post('daily/update', [DailyController::class, 'update']);
+    Route::post('daily/approve', [DailyController::class, 'approve']);
 
 });
 Route::middleware([CheckMks::class])->prefix('api/v1')->name('api.v1.')->group(function () {
