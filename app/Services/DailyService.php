@@ -34,7 +34,7 @@ class DailyService
 
     public function getList($param)
     {
-        $month = $param['month']; // '2026-12'
+        $month = $param['month'];
 
         // 当月第一天 00:00:00
         $start = Carbon::parse($month)->startOfMonth();
@@ -68,9 +68,9 @@ class DailyService
                     $value['status_text'] = '待运营主管审核';
                 }
             }
-            unset($value['step']); // 移除不需要返回前端的字段
+            unset($value['step']);
         }
-        unset($value); // 断开引用，好习惯
+        unset($value);
 
         $data = [
             'list' => $list,

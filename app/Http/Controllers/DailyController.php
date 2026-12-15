@@ -124,7 +124,7 @@ class DailyController extends Controller
             $users = $daily['applicant'];
             if($users){
                 $usersArr = explode(',',$users);
-                if(!in_array($user->id,$usersArr)){
+                if(in_array($user->id,$usersArr)){
                     $applicant = $users;
                 }else{
                     $applicant = $users.','.$user->id;
@@ -175,11 +175,10 @@ class DailyController extends Controller
         if (!$approval) {
             return jsonErrorReturn('fail', '暂无对应审批流程，请等待管理员设置后重新提交！');
         }
+        $info['approver'] = $approval['user_group'];
+        $info['copy_for'] = $approval['copyFor'];
         try {
             DB::beginTransaction();
-            $info['approver'] = $approval['user_group'];
-            $info['copy_for'] = $approval['copyFor'];
-            $info['step'] = 1;
             if($daily){
                 $dailyBool = $daily->update($info);
                 $id = $daily->id;
@@ -201,7 +200,7 @@ class DailyController extends Controller
                     $completeOrder = [
                         'user_id' => 0,
                         'applicant' =>$user->id,
-                        'real_id' => $daily->id,
+                        'real_id' => $id,
                         'table_name' => 'daily',
                         'created_at' => now(),
                         'updated_at' => now(),
@@ -215,7 +214,7 @@ class DailyController extends Controller
                 $order = [
                     'user_id' => implode(',',explode('-',$appovers)),
                     'applicant' => $user->id,
-                    'real_id' => $daily->id,
+                    'real_id' => $id,
                     'table_name' => 'daily',
                     'created_at' => now(),
                     'updated_at' => now(),
@@ -225,7 +224,7 @@ class DailyController extends Controller
                 $bool = $this->workOrderService->createOrUpdate($order);
                 if ($bool) {
                     DB::commit();
-                    return jsonSuccessReturn(['id' => $daily->id, 'work_id' => $bool->id], '提交成功');
+                    return jsonSuccessReturn(['id' => $id, 'work_id' => $bool->id], '提交成功');
                 } else {
                     DB::rollback();
                     return jsonErrorReturn('fail', '工单生成失败，提交失败！');

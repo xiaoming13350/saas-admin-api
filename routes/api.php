@@ -485,6 +485,7 @@ Route::middleware([CheckMks::class])->prefix('api/v1')->name('api.v1.')->group(f
 });
 Route::middleware([CheckTeam::class])->prefix('api/v1')->name('api.v1.')->group(function () {
     Route::post('team/create', [TeamReservationController::class, 'create']);
+    Route::post('team/cancel', [TeamReservationController::class, 'cancel']);
     Route::get('common/workerInfo', [CommonController::class, 'workerInfo']);
     Route::get('common/worker', [CommonController::class, 'worker']);//馆长助手使用
     Route::get('common/exhibitsData', [CommonController::class, 'exhibitsData']);//馆长助手使用

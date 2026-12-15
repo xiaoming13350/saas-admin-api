@@ -284,6 +284,42 @@ class TeamReservationController extends Controller
         }
     }
 
+    /**
+     * Notes:撤销接口
+     * User: LJX
+     * Date: 2024/4/28
+     * Time: 15:01
+     * @param Request $request
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function cancel(Request $request)
+    {
+        $id = $request->input('id');
+        if (!$id) {
+            return jsonErrorReturn('fail', '团队预约id不能为空！');
+        }
+
+        $teamReservation = TeamReservation::where(['team_id' => $id])->first();
+        if (!$teamReservation) {
+            return jsonErrorReturn('fail', '该预约审批单不存在！');
+        }
+        try {
+            DB::beginTransaction();
+
+            if ($teamReservation->update(['status'=>4,'updated_at'=>now()])) {
+                WorkOrder::where(['real_id'=>$teamReservation->id,'table_name'=>'team_reservation'])->update(['status'=>3,'updated_at' => now()]);
+                DB::commit();
+                return jsonSuccessReturn([], '撤销成功');
+            }
+
+            DB::rollback();
+            return jsonErrorReturn('fail', '撤销失败！');
+        } catch (\Exception $e) {
+            DB::rollback();
+            return jsonErrorReturn('fail', $e->getMessage());
+        }
+    }
+
     public function sendDate($token, $method, $url, $data)
     {
         Log::info('调了cy接口'.json_encode($data),['time'=>now()]);
