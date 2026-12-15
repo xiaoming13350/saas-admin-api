@@ -23,8 +23,8 @@ class DailyService
      */
     public function pending($userId)
     {
-        $WorkOrderIds = WorkOrder::where(['table_name' => 'activity', 'status' => 1])->whereRaw("FIND_IN_SET('" . $userId . "', user_id)")->pluck('real_id')->toArray();
-        $Ids = Daily::whereIn('id', $WorkOrderIds)->pluck('activity_id')->toArray();
+        $WorkOrderIds = WorkOrder::where(['table_name' => 'daily', 'status' => 1])->whereRaw("FIND_IN_SET('" . $userId . "', user_id)")->pluck('real_id')->toArray();
+        $Ids = Daily::whereIn('id', $WorkOrderIds)->pluck('id')->toArray();
         $data = [
             'Ids' => $Ids
         ];
@@ -36,29 +36,41 @@ class DailyService
     {
         $month = $param['month']; // '2026-12'
 
-// 当月第一天 00:00:00
+        // 当月第一天 00:00:00
         $start = Carbon::parse($month)->startOfMonth();
-
-// 当月最后一天 23:59:59
+        // 当月最后一天 23:59:59
         $end = Carbon::parse($month)->endOfMonth();
 
-        $query = Daily::whereBetween('report_date', [$start, $end])
-            ->query();
 
+        $query = Daily::whereBetween('report_date', [$start, $end]);
+        if ($param['status']) {
+            $query->where('status', $param['status']);
+        }
         $total = $query->count();
-        $list = $query->select(['id', 'report_date', 'step', 'status', 'updated_at'])->forPage($param['page'], $param['limit'])->orderBy('updated_at', 'desc')->get()->toArray();
+
+        // 获取分页列表数据
+        $list = $query->select(['id', 'report_date', 'step', 'status', 'updated_at'])
+            ->forPage($param['page'], $param['limit'])
+            ->orderBy('updated_at', 'desc')
+            ->get()
+            ->toArray();
+
+        // 处理状态格式化
         foreach ($list as &$value) {
             if ($value['status'] == 2) {
-                $value['status'] = '已终审';
+                $value['status_text'] = '已终审';
+            }elseif($value['status'] == 0) {
+                $value['status_text'] = '待提交';
             } else {
                 if ($value['step'] == 1) {
-                    $value['status'] = '待值班组长审核';
+                    $value['status_text'] = '待值班组长审核';
                 } else {
-                    $value['status'] = '待运营主管审核';
+                    $value['status_text'] = '待运营主管审核';
                 }
             }
-            unset($value['step']);
+            unset($value['step']); // 移除不需要返回前端的字段
         }
+        unset($value); // 断开引用，好习惯
 
         $data = [
             'list' => $list,
@@ -66,6 +78,7 @@ class DailyService
             'page' => $param['page'],
             'limit' => $param['limit'],
         ];
+
         return $data;
     }
 
@@ -137,29 +150,30 @@ class DailyService
         $totalCheckInPercent = 0;
         if ($dailyCount > 0) {
             foreach ($dailyData as $value) {
+                $checkInPercent = $value['check_all'] > 0 ? ($value['check_all_in'] / $value['check_all']) : 0;
                 $flowData[] = [
                     'report_date' => $value['report_date'],
                     'flow_am' => $value['flow_am'],
                     'flow_pm' => $value['flow_pm'],
                     'flow_all_place' => $value['flow_all_place'],
-                    'flow_am_cinema' => $value['flow_am_cinema'],
+                    'flow_all_cinema' => $value['flow_all_cinema'],
                     'custom_all' => $value['custom_all'],
                     'check_all' => $value['check_all'],
                     'check_all_in' => $value['check_all_in'],
-                    'check_in_percent' => $value['check_all_in'] / $value['check_all'],
+                    'check_in_percent' =>  $checkInPercent,
                     'device_broken' => $value['device_broken'],
                     'device_intact' => $value['device_intact'],
                 ];
                 $totalAm += $value['flow_am'];
                 $totalPm += $value['flow_pm'];
                 $totalAllPlace += $value['flow_all_place'];
-                $totalAmCinema += $value['flow_am_cinema'];
+                $totalAmCinema += $value['flow_all_cinema'];
                 $totalCustomAll += $value['custom_all'];
                 $totalCheckAll += $value['check_all'];
                 $totalCheckAllIn += $value['check_all_in'];
                 $totalCheckInPercent += $value['check_in_percent'];
                 $totalDeviceBroken += $value['device_broken'];
-                $totalDeviceIntact += $value['device_intact'];
+                $totalDeviceIntact += (float) str_replace('%', '', $value['device_intact']);
 
 
                 $flows = [
@@ -202,13 +216,13 @@ class DailyService
             'flow_am' => $totalAm,
             'flow_pm' => $totalPm,
             'flow_all_place' => $totalAllPlace,
-            'flow_am_cinema' => $totalAmCinema,
+            'flow_all_cinema' => $totalAmCinema,
             'custom_all' => $totalCustomAll,
             'check_all' => $totalCheckAll,
             'check_all_in' => $totalCheckAllIn,
-            'check_in_percent' => $totalCheckInPercent / $dailyCount,
+            'check_in_percent' => $dailyCount > 0 ? ($totalCheckInPercent / $dailyCount) : 0,
             'device_broken' => $totalDeviceBroken,
-            'device_intact' => $totalDeviceIntact / $dailyCount
+            'device_intact' => $dailyCount > 0 ? round(($totalDeviceIntact / $dailyCount), 2) . '%' : '0%'
         ];
 
         //在岗员工
@@ -244,9 +258,13 @@ class DailyService
     }
 
 
-    public function info($id)
+    public function info($id,$report_date)
     {
-        $Daily = Daily::where('id', $id)->first();
+        if($id){
+            $Daily = Daily::where('id', $id)->first();
+        }else{
+            $Daily = Daily::where('report_date', $report_date)->first();
+        }
         if ($Daily) {
             $flowArr = [];
             $flow = CompleteOrder::where(['real_id' => $Daily['id'], 'table_name' => 'daily'])->select(['user_id', 'updated_at', 'status'])->get();
@@ -319,12 +337,14 @@ class DailyService
                 'flow_am' => $Daily['flow_am'],
                 'flow_pm' => $Daily['flow_pm'],
                 'flow_all_place' => $Daily['flow_all_place'],
-                'flow_am_cinema' => $Daily['flow_am_cinema'],
+                'flow_all_cinema' => $Daily['flow_all_cinema'],
                 'custom_all' => $Daily['custom_all'],
                 'check_all' => $Daily['check_all'],
                 'check_all_in' => $Daily['check_all_in'],
                 'created_at' => $Daily['created_at'],
                 'flow' => $flowArr,
+                'step' => $Daily['step'],
+                'status' => $Daily['status']
             ];
         } else {
             return jsonErrorReturn('fail', '运维日报审批单不存在！');

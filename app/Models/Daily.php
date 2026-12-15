@@ -46,7 +46,7 @@ class Daily extends Model
         'flow_am',
         'flow_pm',
         'flow_all_place',
-        'flow_am_cinema',
+        'flow_all_cinema',
         'custom_all',
         'check_all',
         'check_all_in'

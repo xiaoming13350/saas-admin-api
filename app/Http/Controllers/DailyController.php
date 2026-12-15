@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AdminUser;
 use App\Models\Daily;
 use App\Models\OriginFlow;
 use App\Models\Place;
@@ -52,6 +53,7 @@ class DailyController extends Controller
         $param = [
             'page' => $request->input('page', ''),
             'limit' => $request->input('limit', ''),
+            'status' => $request->input('status', ''),
             'month' => $request->input('month', '')
         ];
         $data = $this->dailyService->getList($param);
@@ -92,10 +94,11 @@ class DailyController extends Controller
     public function info(Request $request)
     {
         $id = $request->input('id');
-        if (!$id) {
-            return jsonErrorReturn('fail', '报表单id不能为空！');
+        $report_date = $request->input('report_date');
+        if (!$id && !$report_date) {
+            return jsonErrorReturn('fail', '报表单id/日期不能为空！');
         }
-        $data = $this->dailyService->info($id);
+        $data = $this->dailyService->info($id,$report_date);
         return jsonSuccessReturn($data);
     }
 
@@ -110,9 +113,27 @@ class DailyController extends Controller
     public function create(Request $request)
     {
         $user = auth('api')->user();
+        $type = $request->input('type',1);
         $report_date = $request->input('report_date');
         if (!$report_date) {
             return jsonErrorReturn('fail', '报表单日期不能为空！');
+        }
+
+        $daily = Daily::where('report_date',$report_date)->first();
+        if($daily){
+            $users = $daily['applicant'];
+            if($users){
+                $usersArr = explode(',',$users);
+                if(!in_array($user->id,$usersArr)){
+                    $applicant = $users;
+                }else{
+                    $applicant = $users.','.$user->id;
+                }
+            }else{
+                $applicant = $user->id;
+            }
+        }else{
+            $applicant = $user->id;
         }
         $info = [
             'report_date' => $report_date,
@@ -138,12 +159,13 @@ class DailyController extends Controller
             'flow_am' => $request->input('flow_am'),
             'flow_pm' => $request->input('flow_pm'),
             'flow_all_place' => $request->input('flow_all_place'),
-            'flow_am_cinema' => $request->input('flow_am_cinema'),
+            'flow_all_cinema' => $request->input('flow_all_cinema'),
             'custom_all' => $request->input('custom_all'),
             'check_all' => $request->input('check_all'),
             'check_all_in' => $request->input('check_all_in'),
-            'applicant' => $user->id,
-            'status' => 1,
+            'applicant' => $applicant,
+            'status' => $type==1?0:1,
+            'step' => $type==1?0:1,
             'created_at' => now(),
             'updated_at' => now(),
         ];
@@ -158,8 +180,19 @@ class DailyController extends Controller
             $info['approver'] = $approval['user_group'];
             $info['copy_for'] = $approval['copyFor'];
             $info['step'] = 1;
-            $daily = $this->dailyService->create($info);
-            if ($daily) {
+            if($daily){
+                $dailyBool = $daily->update($info);
+                $id = $daily->id;
+            }else{
+                $dailyBool = $this->dailyService->create($info);
+                $id = $dailyBool->id;
+            }
+
+            if ($dailyBool) {
+                if($type==1){
+                    DB::commit();
+                    return jsonSuccessReturn(['id' => $id], '保存成功');
+                }
                 $isApprove = 2;
                 if($approval['way']==1){
                     $isApprove = 1;
@@ -169,7 +202,7 @@ class DailyController extends Controller
                         'user_id' => 0,
                         'applicant' =>$user->id,
                         'real_id' => $daily->id,
-                        'table_name' => 'activity',
+                        'table_name' => 'daily',
                         'created_at' => now(),
                         'updated_at' => now(),
                         'step' => 1,
@@ -183,7 +216,7 @@ class DailyController extends Controller
                     'user_id' => implode(',',explode('-',$appovers)),
                     'applicant' => $user->id,
                     'real_id' => $daily->id,
-                    'table_name' => 'activity',
+                    'table_name' => 'daily',
                     'created_at' => now(),
                     'updated_at' => now(),
                     'status' => $isApprove==2?2:1,
@@ -252,7 +285,7 @@ class DailyController extends Controller
             'flow_am' => $request->input('flow_am'),
             'flow_pm' => $request->input('flow_pm'),
             'flow_all_place' => $request->input('flow_all_place'),
-            'flow_am_cinema' => $request->input('flow_am_cinema'),
+            'flow_all_cinema' => $request->input('flow_all_cinema'),
             'custom_all' => $request->input('custom_all'),
             'check_all' => $request->input('check_all'),
             'check_all_in' => $request->input('check_all_in'),
@@ -261,15 +294,18 @@ class DailyController extends Controller
 
         try {
             DB::beginTransaction();
-            $daily = Daily::where('id', $id)->update($info);
-            if ($daily) {
-                $this->approve($id);
-                return jsonSuccessReturn('审核成功！');
+            $daily->update($info);
 
-            } else {
+            $approveResult = $this->approve($id);
+
+            if ($approveResult !== true && !is_null($approveResult)) {
                 DB::rollback();
-                return jsonErrorReturn('fail', '创建失败！');
+                return $approveResult; // 直接返回 approve 里面的错误提示（如无权限等）
             }
+
+            DB::commit();
+            return jsonSuccessReturn('审核成功！');
+
         } catch (\Exception $e) {
             DB::rollback();
             return jsonErrorReturn('fail', $e->getMessage());
@@ -300,8 +336,6 @@ class DailyController extends Controller
         if(!in_array($admin->id,$currentId)){
             return jsonErrorReturn('fail', '您不是当前审批人无法审批！');
         }
-        try {
-            DB::beginTransaction();
             $data = $this->dailyService->approve($daily->id, $status, '');
             $bool = $data['bool'];
             $nextApprover = $data['nextApprover'];
@@ -342,13 +376,6 @@ class DailyController extends Controller
                     return jsonErrorReturn('fail', '审批失败！');
                 }
             }
-
-            DB::rollback();
-            return jsonErrorReturn('fail', '审批失败！');
-        } catch (\Exception $e) {
-            DB::rollback();
-            return jsonErrorReturn('fail', $e->getMessage());
-        }
     }
 
 
@@ -364,6 +391,15 @@ class DailyController extends Controller
         //1.整馆客流
         $placeId = 999;
         $date = Carbon::createFromFormat('Y-m-d', $request->input('date'));
+        $daily = Daily::where('report_date',$request->input('date'))->first();
+        if(!$daily){
+            $step = 0;
+            $applicantsName='';
+        }else{
+            $step = $daily['step'];
+            $applicants = AdminUser::whereIn('id',explode(',',$daily['applicant']))->pluck('username')->toArray();
+            $applicantsName = implode('/',$applicants);
+        }
         $totalInfo = OriginFlow::where('place_id', $placeId)
             ->where('reportBeginTime', '>=', $date->copy()->startOfDay()->toDateTimeString())
             ->orderBy('reportBeginTime', 'desc')
@@ -415,10 +451,46 @@ class DailyController extends Controller
             'normal' => $totalNormal,
             'repair' => $totalRepair,
         ];
+
+        //审核流程
+        $user = auth('api')->user();
+        $approval = $this->dailyService->getApprover($user->id, 27);
+        if (!$approval) {
+            return jsonErrorReturn('fail', '暂无对应审批流程，请等待管理员设置后重新提交！');
+        }
+        $approvers = $approval['user_group'];
+
+        $incomplete = [
+            [
+                'approver' => '填报人：'.$applicantsName,
+                'name' =>'填报员填报',
+                'status'=>$step==0?1:0
+            ]
+        ];
+
+        $approvers = explode(',',$approvers);
+        if($approvers){
+            foreach ($approvers as $key=>$val){
+                    $approverId = explode('-', $val);
+                    $approverNameArr = AdminUser::whereIn('id',$approverId)->pluck('username')->toArray();
+                    if($approverNameArr){
+                        $approverName = implode('/',$approverNameArr);
+                    }else{
+                        $approverName = '自动通过';
+                    }
+                    $incomplete[]=[
+                        'approver' => $key == 0 ? '组长：'.$approverName:'主管：'.$approverName,
+                        'name' => $key == 0 ? '值班组长确认':'运营主管确认（终审）',
+                        'status'=>$key+1==$step?1:0
+                    ];
+
+            }
+        }
         $data = [
             'todayCount' => $todayCount,
             'deviceList' => $device,
             'device' => $deviceDesc,
+            'flow' => $incomplete,
         ];
         return jsonSuccessReturn($data);
     }

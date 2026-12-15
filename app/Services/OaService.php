@@ -181,7 +181,7 @@ class OaService
                     if ($v['status'] == 2) {
                         $state = $approver ? '通过' : '自动通过';
                         $status = $approver ? 2 : 4;
-                        $approver = $approver ? $approver : '系统自动审批';
+                        $approver = $approver ?? '系统自动审批';
                     } else {
                         $state = '未通过';
                         $status = 3;
@@ -308,7 +308,7 @@ class OaService
                         $approver = AdminUser::where('id', $v['user_id'])->value('username');
                         if ($v['status'] == 2) {
                             $state = $approver ? '通过' : '自动通过';
-                            $approver = $approver ? $approver : '系统自动审批';
+                            $approver = $approver ?? '系统自动审批';
                         } else {
                             $state = '未通过';
                         }
@@ -514,7 +514,7 @@ class OaService
                             $approver = AdminUser::where('id', $v['user_id'])->value('username');
                             if ($v['status'] == 2) {
                                 $state = $approver ? '通过' : '自动通过';
-                                $approver = $approver ? $approver : '系统自动审批';
+                                $approver = $approver ?? '系统自动审批';
                             } else {
                                 $state = '未通过';
                             }
