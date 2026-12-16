@@ -42,7 +42,7 @@ class WorkOrderService
      */
     public function getOrder($param, $id)
     {
-        $query = WorkOrder::whereNot('table_name', 'daily')->query();
+        $query = WorkOrder::whereNot('table_name', 'daily');
         if ($param['status']) {
             if ($param['status'] == 1) {
                 $query->where(['status' => $param['status']]);

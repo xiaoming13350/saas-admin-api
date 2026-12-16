@@ -346,7 +346,7 @@ class OaService
     {
         $approvalType = ApprovalType::where('status', 1)->pluck('name', 'id');
 
-        $query = WorkOrder::whereNot('table_name', 'daily')->query();
+        $query = WorkOrder::whereNot('table_name', 'daily');
         if ($param['status']) {
             if ($param['status'] == 1) {
                 $query->where(['status' => $param['status']]);
