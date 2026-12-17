@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\AdminUser;
+use App\Models\CompleteOrder;
 use App\Models\Daily;
 use App\Models\OriginFlow;
 use App\Models\Place;
@@ -467,9 +468,27 @@ class DailyController extends Controller
             ]
         ];
 
+        //已审批步骤对应的实际审批人（step: 1=值班组长 2=运营主管）
+        $actualApprovers = [];
+        if ($daily) {
+            $completedList = CompleteOrder::where('real_id', $daily->id)
+                ->where('table_name', 'daily')
+                ->get(['step', 'user_id'])
+                ->toArray();
+            foreach ($completedList as $item) {
+                $actualApprovers[$item['step']] = $item['user_id'];
+            }
+        }
+
         $approvers = explode(',',$approvers);
         if($approvers){
             foreach ($approvers as $key=>$val){
+                $currentStep = $key + 1;
+                if (isset($actualApprovers[$currentStep])) {
+                    //该步骤已被审批：只显示实际审批人的名字
+                    $approverName = AdminUser::where('id', $actualApprovers[$currentStep])->value('username') ?: '自动通过';
+                } else {
+                    //未审批：显示配置中的所有候选审批人
                     $approverId = explode('-', $val);
                     $approverNameArr = AdminUser::whereIn('id',$approverId)->pluck('username')->toArray();
                     if($approverNameArr){
@@ -477,11 +496,12 @@ class DailyController extends Controller
                     }else{
                         $approverName = '自动通过';
                     }
-                    $incomplete[]=[
-                        'approver' => $key == 0 ? '组长：'.$approverName:'主管：'.$approverName,
-                        'name' => $key == 0 ? '值班组长确认':'运营主管确认（终审）',
-                        'status'=>$key+1==$step?1:0
-                    ];
+                }
+                $incomplete[]=[
+                    'approver' => $key == 0 ? '组长：'.$approverName:'主管：'.$approverName,
+                    'name' => $key == 0 ? '值班组长确认':'运营主管确认（终审）',
+                    'status'=>$currentStep==$step?1:0
+                ];
 
             }
         }
