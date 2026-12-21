@@ -74,7 +74,9 @@ Route::post('deeplearning/gather', [AlarmController::class, 'monitor']);
 Route::post('monitor/upload', [AlarmController::class, 'upload']);
 Route::post('monitor', [AlarmController::class, 'monitor']);
 
-
+Route::get('/health', function () {
+    return response()->json([ 'status' => 'ok' ]);
+});
 Route::prefix('api/v1')->name('api.v1.')->group(function () {
     Route::get('version', function () {
         return 'this is version v1';

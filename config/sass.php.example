@@ -127,24 +127,35 @@ return [
             'method'=>'patch'
         ]
     ],
-
-
-    'MKS_SYNC'=>true,
-
-    'mks_appid'=>'910b93dba306cab',
-    'mks_appsecret'=>'TE7wN41HPpWqvDbobZceMiM0Ib7MTstw',
-    'mks_send_api'=>[
-        'user'=>'https://szgbp.gzmcs.cn:52136/ifweb/user',
-        'department'=>'https://szgbp.gzmcs.cn:52136/ifweb/dept',
-        'agency'=>'https://szgbp.gzmcs.cn:52136/ifweb/agency',
-        'room'=>'https://szgbp.gzmcs.cn:52136/ifweb/room',
-        'menu'=>'https://szgbp.gzmcs.cn:52136/ifweb/umenu'
+    'CONTROL_SYNC'=>false,
+    'ctrl_send_api'=>[
+        'ctrl_add'=>[
+            'url'=>'http://xxx/lot/api/v2/users',
+            'method'=>'post'
+                ],
+        'ctrl_delete'=>[
+            'url'=>'http://xxx/lot/api/v2/users/',
+            'method'=>'delete'
+        ],
     ],
     'thirdAuthDepart'=>2,
 
-    'Attendance_status'=>true,
-    'Attendance_access_token'=>'A7529D8D79AB09EB2585643288742CBB',
-    'Attendance_area_id'=>1,
+    'MKS_SYNC'=>false,
+
+    'mks_appid'=>'',
+    'mks_appsecret'=>'',
+    'mks_send_api'=>[
+        'user'=>'https://xxx/ifweb/user',
+        'department'=>'https://xxx/ifweb/dept',
+        'agency'=>'https://xxx/ifweb/agency',
+        'room'=>'https://xxx/ifweb/room',
+        'menu'=>'https://xxx/ifweb/umenu'
+    ],
+    'thirdAuthDepart'=>2,
+
+    'Attendance_status'=>false,
+    'Attendance_access_token'=>'',
+    'Attendance_area_id'=>,
     'Attendance_api'=>[
         'record'=>'https://10.254.10.5:8098/api/transaction/listAttTransaction',
         'user_add'=>'https://10.254.10.5:8098/api/person/add',

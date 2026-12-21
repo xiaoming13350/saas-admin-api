@@ -172,6 +172,7 @@ class AdminUserController extends Controller
      */
     public function create(Request $request)
     {
+        $token = $request->header('x-token');
         $validator = Validator::make($request->all(), [
             'username' => 'required',
             'mobile' => [
@@ -257,6 +258,24 @@ class AdminUserController extends Controller
                         'updated_at'=>now(),
                     ];
                     Attendance::insert($attendance);
+                }
+
+                //同步中控系统用户
+                if(config('sass.CONTROL_SYNC')){
+                    $params = [
+                        'ID'=>$user->id,
+                        'Username'=>$user->username,
+                        'name'=>$user->username,
+                        'Password'=>$user->password,
+                        'Role'=>2,
+                        'Status'=>1,
+                        'Auth'=>json_encode(['place_ids' => [1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 36, 42, 62, 70, 71, 72, 73, 74, 75, 76, 77, 78], 'asset_type_ids' => [1, 2, 3, 6]]),
+                        'CreatedAt'=>now(),
+                    ];
+                    $result = $this->sendDate(2,$token,config('sass.ctrl_send_api')['ctrl_add']['method'],config('sass.ctrl_send_api')['ctrl_add']['url'], $params);
+                    if($result['code']!=0){
+                        return jsonErrorReturn('fail', '同步中控系统失败！');
+                    }
                 }
                 //同步迈可硕
                 if(config('sass.MKS_SYNC') && $departType==config('sass.thirdAuthDepart')){
@@ -604,6 +623,7 @@ class AdminUserController extends Controller
     {
         DB::beginTransaction();
         try {
+            $token = $request->header('x-token');
             $ids = $request->input('id', []);
             if (!is_array($ids)) {
                 $ids = explode(',', $ids);
@@ -625,6 +645,13 @@ class AdminUserController extends Controller
                     if(AdminUser::where('id', $val->id)->update($info)) {
                         //删除关联项
                         //TODO...
+                        //同步中控系统用户
+                        if(config('sass.CONTROL_SYNC')) {
+                            $result = $this->sendDate(2, $token, config('sass.ctrl_send_api')['ctrl_delete']['method'], config('sass.ctrl_send_api')['ctrl_delete']['url'], ['ID' => $val->id]);
+                            if ($result['code'] != 0) {
+                                return jsonErrorReturn('fail', '同步中控系统失败！');
+                            }
+                        }
                         //同步迈可硕
                         $departType = Department::where('id',$val->department_id)->value('type');
                         if(config('sass.MKS_SYNC')  && $departType==config('sass.thirdAuthDepart')){
@@ -1241,7 +1268,7 @@ class AdminUserController extends Controller
         $sendinfo = [
             'door'=>$door
         ];
-        $result = $this->sendDate('1af8433b5637eca4e4e3a793509e981b02bde34dcb3ef3c9', 'post', 'http://10.254.10.5:8899/api/door/open', $sendinfo);
+        $result = $this->sendDate(1,'1af8433b5637eca4e4e3a793509e981b02bde34dcb3ef3c9', 'post', 'http://10.254.10.5:8899/api/door/open', $sendinfo);
         if (!isset($result['code']) || $result['code'] != 0) {
             return jsonErrorReturn('fail', '门禁开启失败！' . $result['msg']);
         }
@@ -1250,15 +1277,20 @@ class AdminUserController extends Controller
 
 
 
-    public function sendDate($token, $method, $url,$data)
+    public function sendDate($type,$token, $method, $url,$data)
     {
-        Log::info('调了开门接口',['time'=>now()]);
-        try {
-            // 推送数据
+        if($type==1){
+            Log::info('调了开门接口',['time'=>now()]);
             $client = Http::withHeaders([
                 'X-Door-Token' => $token
             ]);
-
+        }else{
+            Log::info('调了同步中控接口',['time'=>now()]);
+            $client = Http::withHeaders([
+                'x-token' => $token
+            ]);
+        }
+        try {
             switch ($method) {
                 case 'get':
                     $response = $client->get($url);
@@ -1275,12 +1307,11 @@ class AdminUserController extends Controller
                 case 'patch':
                     $response = $client->patch($url, $data);
                     break;
-                // 可以根据需要添加其他请求方式，比如 delete、patch 等
                 default:
                     $response = $client->get($url);
                     break;
             }
-            // 解析响应获取
+
             return $response->json();
         } catch (\Exception $e) {
             return ['code' => 500, 'message' => $e->getMessage()];
