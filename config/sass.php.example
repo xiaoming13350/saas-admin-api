@@ -155,7 +155,7 @@ return [
 
     'Attendance_status'=>false,
     'Attendance_access_token'=>'',
-    'Attendance_area_id'=>,
+    'Attendance_area_id'=>'',
     'Attendance_api'=>[
         'record'=>'https://10.254.10.5:8098/api/transaction/listAttTransaction',
         'user_add'=>'https://10.254.10.5:8098/api/person/add',
