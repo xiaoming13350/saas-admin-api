@@ -1,8 +1,8 @@
 <?php
 
 return [
-    'domain'=>'https://szsaaspro.szsng.cn:40124',
-    'name'=>'深圳少年宫',
+    'domain'=>'https://XXX',
+    'name'=>'',
     'CAPTCHA_DISABLE'=>false,
     'place_show'=>false,
     'assetType_disDelete'=>[1,2,3,4,5,6],
@@ -52,8 +52,8 @@ return [
         7 => '报废',
         8 => '需要外部协助',
     ],
-    'asset_code' =>'SZSNG',
-    'code_url'=>'https://szsaaspro.szcp.com',
+    'asset_code' =>'KJG',
+    'code_url'=>'xxx',
     'repair_status' => [
         1 => '待审批',
         2 => '待维修',
@@ -75,55 +75,55 @@ return [
             8 => '其它',
         ],
     'check_place' => [1,11,62,63,64],
-    'alarm_front_url' => 'https://szsaaspro.szsng.cn:40124/',
+    'alarm_front_url' => 'xxx',
     'wxConfig' => [
-        'WECHAT_APPID' => 'wx20a8fa6acca39222',
-        'WECHAT_SECRET' => '41dee1a28a9a1253fa6b23ae1feaccaa',
-        'TEMPLATE_ID_register' => 'ANnY4onHM0PDU70flypYwzIQfBSLHnyTgiuf8Lj48IQ',
+        'WECHAT_APPID' => '',
+        'WECHAT_SECRET' => '',
+        'TEMPLATE_ID_register' => '',
     ],
     'send_api'=>[
         'place_add'=>[
-            'url'=>'http://8.135.49.16:8880/adminApi/place',
+            'url'=>'http://xxx/adminApi/place',
             'method'=>'post'
         ],
         'place_edit'=>[
-            'url'=>'http://8.135.49.16:8880/adminApi/place',
+            'url'=>'http://xxx/adminApi/place',
             'method'=>'put'
         ],
         'place_delete'=>[
-            'url'=>'http://8.135.49.16:8880/adminApi/place/',
+            'url'=>'http://xxx/adminApi/place/',
             'method'=>'delete'
         ],
         'placeType_add'=>[
-            'url'=>'http://8.135.49.16:8880/adminApi/placeTypes',
+            'url'=>'http://xxx/adminApi/placeTypes',
             'method'=>'post'
         ],
         'placeType_edit'=>[
-            'url'=>'http://8.135.49.16:8880/adminApi/placeTypes',
+            'url'=>'http://xxx/adminApi/placeTypes',
             'method'=>'put'
         ],
         'placeType_delete'=>[
-            'url'=>'http://8.135.49.16:8880/adminApi/placeTypes/',
+            'url'=>'http://xxx/adminApi/placeTypes/',
             'method'=>'delete'
         ],
         'activity'=>[
-            'url'=>'http://8.135.49.16:8880/adminApi/activity/',
+            'url'=>'http://xxx/adminApi/activity/',
             'method'=>'post'
         ],
         'information'=>[
-            'url'=>'http://8.135.49.16:8880/adminApi/news/',
+            'url'=>'http://xxx/adminApi/news/',
             'method'=>'patch'
         ],
         'teamReservation'=>[
-            'url'=>'http://8.135.49.16:8880/adminApi/groupAppointOrders/',
+            'url'=>'http://xxx/adminApi/groupAppointOrders/',
             'method'=>'patch'
         ],
         'teamReservation_get'=>[
-            'url'=>'http://8.135.49.16:8880/adminApi/common/businessFlow',
+            'url'=>'http://xxx/adminApi/common/businessFlow',
             'method'=>'get'
         ],
         'teamReservation_v2'=>[
-            'url'=>'http://8.135.49.16:8880/adminApi/groupAppoint/v2/orders/',
+            'url'=>'http://xxx/adminApi/groupAppoint/v2/orders/',
             'method'=>'patch'
         ]
     ],
@@ -157,11 +157,11 @@ return [
     'Attendance_access_token'=>'',
     'Attendance_area_id'=>'',
     'Attendance_api'=>[
-        'record'=>'https://10.254.10.5:8098/api/transaction/listAttTransaction',
-        'user_add'=>'https://10.254.10.5:8098/api/person/add',
-        'user_del'=>'https://10.254.10.5:8098/api/person/delete',
-        'area_set'=>'https://10.254.10.5:8098/api/attAreaPerson/set',
-        'area_delete'=>'https://10.254.10.5:8098/api/attAreaPerson/delete',
+        'record'=>'',
+        'user_add'=>'',
+        'user_del'=>'',
+        'area_set'=>'',
+        'area_delete'=>'',
     ],
-    'flow_base_url' => 'http://47.96.83.204:13015/SystemOperation',
+    'flow_base_url' => '',
 ];

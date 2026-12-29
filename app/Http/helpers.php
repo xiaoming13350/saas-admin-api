@@ -220,7 +220,7 @@ if (!function_exists('custom_flow_data')) {
 
             $response = Http::withHeaders([
                 'Accept' => 'application/json',
-                 'Accept-Charset' => 'utf-8' // 有时加上这个能解决乱码
+                 'Accept-Charset' => 'utf-8'
             ])->get($url, $data);
             return $response->body();
         } catch (\Exception $e) {
